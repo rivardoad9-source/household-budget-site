@@ -1,6 +1,6 @@
 [
   { "file": "1-overview.jpg", "path": "#/overview", "viewport": { "width": 1280, "height": 800 } },
-  { "file": "2-budget.jpg", "path": "#/budget", "viewport": { "width": 1280, "height": 800 } },
-  { "file": "3-reports.jpg", "path": "#/reports", "viewport": { "width": 1280, "height": 800 } },
-  { "file": "4-jars-phone.jpg", "path": "#/jars", "viewport": { "width": 390, "height": 844 } }
+  { "file": "2-debt-plan.jpg", "path": "#/debt", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "3-bills-calendar.jpg", "path": "#/bills?m=2026-12", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "4-overview-phone.jpg", "path": "#/overview", "viewport": { "width": 390, "height": 844 } }
 ]

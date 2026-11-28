@@ -61,7 +61,9 @@ export function lines(series, labels, { w = 720, h = 240, every = 1, zero = true
   for (const t of tk) s += `<line class="gridl" x1="${pad.l}" x2="${w - pad.r}" y1="${y(t)}" y2="${y(t)}"/><text x="${pad.l - 6}" y="${y(t) + 4}" text-anchor="end">${short(t)}</text>`;
   if (lo < 0) s += `<line x1="${pad.l}" x2="${w - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="#b23b2a" stroke-dasharray="4 3"/>`;
   labels.forEach((l, i) => {
-    if (i % every === 0 || i === labels.length - 1) s += `<text x="${x(i)}" y="${h - 8}" text-anchor="middle">${l}</text>`;
+    const last = i === labels.length - 1;
+    // Skip a regular label that would crowd the last one; the last is right-aligned so it stays inside the chart.
+    if ((i % every === 0 && labels.length - 1 - i >= every / 2) || last) s += `<text x="${x(i)}" y="${h - 8}" text-anchor="${last ? 'end' : 'middle'}">${l}</text>`;
   });
   let lx = pad.l;
   for (const q of series) {
@@ -71,6 +73,23 @@ export function lines(series, labels, { w = 720, h = 240, every = 1, zero = true
     lx += 26 + q.name.length * 6.2;
   }
   return s + '</svg>';
+}
+
+// Donut with a legend beside it: [{label, value, color}]; the total sits in the hole.
+export function donut(rows, { size = 150, title = '' } = {}) {
+  const total = rows.reduce((s, r) => s + r.value, 0) || 1;
+  const r = size / 2 - 14;
+  const c = 2 * Math.PI * r;
+  let at = 0;
+  let s = `<svg class="chart donut" viewBox="0 0 ${size} ${size}" role="img" aria-label="${title}">`;
+  for (const row of rows) {
+    const len = (row.value / total) * c;
+    s += `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${row.color}" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"><title>${row.label}: ${fmt(row.value)}</title></circle>`;
+    at += len;
+  }
+  s += `<text x="${size / 2}" y="${size / 2 - 2}" text-anchor="middle" style="font:700 17px var(--serif);fill:#1d2330">${short(total)}</text>`;
+  s += `<text x="${size / 2}" y="${size / 2 + 15}" text-anchor="middle">spent</text></svg>`;
+  return s;
 }
 
 // Horizontal bars: [{label, value, limit?}] sorted as given.

@@ -36,7 +36,7 @@ export function view(params) {
     <a class="btn" href="#/bills?m=${addMonths(key, 1)}">${monthName(addMonths(key, 1), 'short')} →</a></div>
   </div>
 
-  <div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)" id="bills-grid">
+  <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)" id="bills-grid">
     <section class="card">
       <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => html`<div class="dow">${d}</div>`)}${cells}</div>
       <p class="small muted" style="margin:10px 0 0"><span class="chip pay" style="display:inline">+ payday</span> <span class="chip" style="display:inline">bill due</span> <span class="chip paid" style="display:inline">paid</span></p>
@@ -46,8 +46,8 @@ export function view(params) {
       <h2>Checklist <small>${bills.filter((x) => x.paid).length} of ${bills.length} paid</small></h2>
       <ul class="rows">${bills.map((x) => html`
         <li><div class="grow"><b>${x.b.name}</b><div class="small muted">Day ${x.b.day} · ${x.b.autopay ? 'autopay' : 'pay by hand'}</div></div>
-        <span class="amt">${fmt(x.b.amount)}</span>
-        <button class="mini ${x.paid ? '' : 'primary'}" data-bill="${x.b.id}" data-paid="${x.paid ? 1 : 0}">${x.paid ? 'Paid ✓ Undo' : 'Mark paid'}</button></li>`)}</ul>
+        <span class="amt">${fmt(x.b.amount, { whole: true })}</span>
+        <button class="mini ${x.paid || x.b.autopay ? '' : 'primary'}" data-bill="${x.b.id}" data-paid="${x.paid ? 1 : 0}">${x.paid ? 'Paid ✓ Undo' : x.b.autopay ? 'Mark cleared' : 'Mark paid'}</button></li>`)}</ul>
     </section>
   </div>
 

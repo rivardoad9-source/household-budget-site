@@ -16,7 +16,8 @@ export function view() {
   const total = state.debts.reduce((s, d) => s + d.balance, 0);
   const mins = state.debts.reduce((s, d) => s + d.min, 0);
   const better = aval.totalInterest <= snow.totalInterest ? 'avalanche' : 'snowball';
-  const len = Math.max(snow.series.length, aval.series.length);
+  // The chart runs to the slowest plan (minimums only), so all three lines reach zero.
+  const len = Math.max(snow.series.length, aval.series.length, base.series.length);
   const pad = (s) => [...s, ...Array(len - s.length).fill(0)];
   const labels = Array.from({ length: len }, (_, i) => monthName(addMonths(key, i), 'short').replace(' 20', " '"));
 
@@ -52,7 +53,7 @@ export function view() {
 
   <section class="card" style="margin-top:16px">
     <h2>Total balance, month by month</h2>
-    ${{ __raw: lines([{ name: 'Avalanche', color: '#2f6788', values: pad(aval.series) }, { name: 'Snowball', color: '#b86a35', values: pad(snow.series), dash: true }, { name: 'Minimums only', color: '#9aa1ad', values: base.series.slice(0, len).concat(Array(Math.max(0, len - base.series.length)).fill(0)) }], labels, { every: 6 }) }}
+    ${{ __raw: lines([{ name: 'Avalanche', color: '#2f6788', values: pad(aval.series) }, { name: 'Snowball', color: '#b86a35', values: pad(snow.series), dash: true }, { name: 'Minimums only', color: '#9aa1ad', values: pad(base.series) }], labels, { every: 6, w: 960, h: 210 }) }}
   </section>
 
   <section class="card table-wrap" style="margin-top:16px">
