@@ -200,7 +200,7 @@ label > input, label > select { margin-top: 4px; }
 
 /* ---- charts ---- */
 .chart { width: 100%; height: auto; display: block; }
-.chart text { font: 11px var(--sans); fill: var(--muted); }
+.chart text { font: 12px var(--sans); fill: var(--muted); }
 .chart .gridl { stroke: #ebe5dc; }
 .kpi b { display: block; font-size: 24px; font-family: var(--serif); font-variant-numeric: tabular-nums; }
 .kpi span { color: var(--muted); font-size: 13px; }

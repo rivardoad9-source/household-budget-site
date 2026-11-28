@@ -42,15 +42,15 @@ export function view() {
   </div>
 
   <div class="grid g2" style="margin-top:16px">
-    <section class="card"><h2>Income vs spending</h2>${{ __raw: pairedBars(totals.map((t) => ({ label: short(t.m), a: t.income, b: t.spent }))) }}</section>
-    <section class="card"><h2>Left over each month</h2>${{ __raw: lines([{ name: 'Income minus spending', color: '#2f6788', values: totals.map((t) => t.net) }], totals.map((t) => short(t.m)), { every: 1, zero: true }) }}</section>
+    <section class="card"><h2>Income vs spending</h2>${{ __raw: pairedBars(totals.map((t) => ({ label: short(t.m), a: t.income, b: t.spent })), { w: 500, h: 220 }) }}</section>
+    <section class="card"><h2>Left over each month</h2>${{ __raw: lines([{ name: 'Income minus spending', color: '#2f6788', values: totals.map((t) => t.net) }], totals.map((t) => short(t.m)), { every: 1, zero: true, w: 500, h: 220 }) }}</section>
   </div>
 
   <section class="card" style="margin-top:16px">
     <h2>Where the money went
       <label class="small" style="display:inline-flex;gap:8px;align-items:center;font-weight:600">Month <select id="pick" style="width:auto">${months.map((m) => html`<option value="${m}" ${m === picked ? 'selected' : ''}>${monthName(m)}</option>`)}</select></label></h2>
     <div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)" id="rep-grid">
-      <div>${{ __raw: hbars(rows.slice(0, 12).map(([k, v]) => ({ label: cat(k).name.slice(0, 22), value: v, limit: cat(k).limit }))) }}
+      <div>${{ __raw: hbars(rows.slice(0, 12).map(([k, v]) => ({ label: cat(k).name, value: v, limit: cat(k).limit }))) }}
         <p class="small muted">Dark tick = the line's monthly limit. Red bar = over it.</p></div>
       <div class="table-wrap"><table><thead><tr><th>Line</th><th class="n">${short(picked)}</th><th class="n">12-mo avg</th></tr></thead>
       <tbody>${rows.slice(0, 12).map(([k, v]) => html`<tr><td>${cat(k).name}</td><td class="n">${fmt(v, { whole: true })}</td><td class="n muted">${fmt(Math.round(avg[k] || 0), { whole: true })}</td></tr>`)}</tbody></table></div>

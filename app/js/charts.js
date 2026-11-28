@@ -74,11 +74,11 @@ export function lines(series, labels, { w = 720, h = 240, every = 1, zero = true
 }
 
 // Horizontal bars: [{label, value, limit?}] sorted as given.
-export function hbars(rows, { w = 520, row = 26 } = {}) {
+export function hbars(rows, { w = 560, row = 26 } = {}) {
   const h = rows.length * row + 4;
   const max = Math.max(1, ...rows.map((r) => Math.max(r.value, r.limit || 0)));
-  const lw = 150;
-  const iw = w - lw - 70;
+  const lw = 176;
+  const iw = w - lw - 64;
   let s = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Spending by category">`;
   rows.forEach((r, i) => {
     const y0 = i * row + 4;
@@ -87,7 +87,9 @@ export function hbars(rows, { w = 520, row = 26 } = {}) {
     s += `<text x="${lw - 8}" y="${y0 + 14}" text-anchor="end" style="fill:#1d2330">${r.label}</text>`;
     s += `<rect x="${lw}" y="${y0 + 3}" width="${Math.max(2, bw)}" height="15" rx="3" fill="${over ? '#b23b2a' : '#b86a35'}"/>`;
     if (r.limit) s += `<line x1="${lw + (r.limit / max) * iw}" x2="${lw + (r.limit / max) * iw}" y1="${y0}" y2="${y0 + 21}" stroke="#1b2433" stroke-width="2"/>`;
-    s += `<text x="${lw + bw + 6}" y="${y0 + 14}">${short(r.value)}</text>`;
+    // The amount sits past whichever ends later, the bar or the limit tick, so the two never overlap.
+    const end = Math.max(bw, r.limit ? (r.limit / max) * iw : 0);
+    s += `<text x="${lw + end + 6}" y="${y0 + 14}">${short(r.value)}</text>`;
   });
   return s + '</svg>';
 }

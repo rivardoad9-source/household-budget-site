@@ -21,7 +21,7 @@ export const categories = [
   { id: 'fun', name: 'Fun & outings', group: 'Wants', limit: $(200) },
   { id: 'subs', name: 'Subscriptions', group: 'Wants', limit: $(46) },
   { id: 'gifts', name: 'Gifts & giving', group: 'Wants', limit: $(120) },
-  { id: 'personal', name: 'Pocket money (Dana & Theo)', group: 'Wants', limit: $(240) },
+  { id: 'personal', name: 'Pocket money', group: 'Wants', limit: $(240) },
   { id: 'misc', name: 'Everything else', group: 'Wants', limit: $(72) },
   { id: 'savings', name: 'Jar deposits', group: 'Savings', limit: $(790) },
 ];

@@ -1,13 +1,15 @@
 // The household's data: one object kept in localStorage under one key. Pages read `state`, change it through
 // `update()`, and every change is saved and announced so the open page can redraw. The sample household is
 // imported only when nothing is saved yet, so it never weighs on a returning visit's first load.
-import { iso } from './money.js';
-
+// (It imports nothing itself, which keeps the money maths out of the first load too.)
 const KEY = 'copperjar.household.v1';
 const listeners = new Set();
 export let state = null;
 
-export const today = () => iso(new Date());
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 export async function load() {
   try {
