@@ -10,7 +10,7 @@ export function view() {
   const t = today();
   const key = monthKey(t);
   const plan = spendingPlan(state, t);
-  const todo = thisWeek(state, t, plan);
+  const todo = thisWeek(state, t, plan, 4);
   const upcoming = upcomingBills(state, t, 14);
   const spent = spentByCategory(state.txns, key);
   const billCats = new Set(state.bills.map((b) => b.cat));
@@ -61,23 +61,30 @@ export function view() {
 
     <section class="card">
       <h2>Bills, next 14 days <a href="#/bills">Calendar</a></h2>
-      <ul class="rows">${upcoming.slice(0, 7).map((u) => html`
-        <li><div class="grow"><b>${u.bill.name}</b><div class="small muted">${dayLabel(u.date)}</div></div>
-        ${u.paid ? html`<span class="tag good">Paid</span>` : u.bill.autopay ? html`<span class="tag">Autopay</span>` : html`<span class="tag warn">Pay by hand</span>`}
+      <ul class="rows tight">${upcoming.slice(0, 7).map((u) => html`
+        <li><div class="grow"><b class="one">${u.bill.name}</b><div class="small muted">${dayLabel(u.date)} · ${u.paid ? html`<span class="st good">paid</span>` : u.bill.autopay ? 'autopay' : html`<span class="st warn">pay by hand</span>`}</div></div>
         <span class="amt">${fmt(u.bill.amount)}</span></li>`)}</ul>
       <p class="small muted" style="margin:8px 0 0">${upcoming.length} bills, ${fmt(upcoming.reduce((s, u) => s + u.bill.amount, 0))} in all.</p>
     </section>
 
-    <section class="card">
-      <h2>Lines to watch <a href="#/budget">Budget</a></h2>
-      <ul class="rows">${watch.map(({ c, used }) => html`
-        <li><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b class="small">${c.name}</b><span class="small num">${fmt(used, { whole: true })} / ${fmt(c.limit, { whole: true })}</span></div>${bar(used, c.limit)}</div></li>`)}</ul>
-    </section>
+    <div class="stack">
+      <section class="card">
+        <h2>Lines to watch <a href="#/budget">Budget</a></h2>
+        <ul class="rows tight">${watch.slice(0, 5).map(({ c, used }) => html`
+          <li><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b class="small">${c.name}</b><span class="small num">${fmt(used, { whole: true })} / ${fmt(c.limit, { whole: true })}</span></div>${bar(used, c.limit)}</div></li>`)}</ul>
+      </section>
+      <section class="card">
+        <h2>Jars <a href="#/jars">All ${state.jars.length}</a></h2>
+        <ul class="rows tight">${state.jars.filter((j) => j.due).sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 3).map((j) => html`
+          <li><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b class="small">${j.name}</b><span class="small num">${fmt(j.saved, { whole: true })} / ${fmt(j.target, { whole: true })}</span></div>
+          <span class="bar"><i style="width:${Math.min(100, Math.round((j.saved / j.target) * 100))}%;background:#b86a35"></i></span></div></li>`)}</ul>
+      </section>
+    </div>
   </div>`;
 }
 
 export function wire(root) {
-  const todo = thisWeek(state, today(), spendingPlan(state, today()));
+  const todo = thisWeek(state, today(), spendingPlan(state, today()), 4);
   for (const b of $$('[data-todo]', root)) {
     b.addEventListener('click', () => {
       const a = todo[Number(b.dataset.todo)].act;

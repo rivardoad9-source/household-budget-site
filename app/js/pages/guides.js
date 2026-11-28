@@ -60,7 +60,10 @@ export function wire(root) {
   for (const a of root.querySelectorAll('[data-jump]')) {
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      root.querySelector('#g-' + a.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const el = root.querySelector('#g-' + a.dataset.jump);
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 12);
+      el.querySelector('h2').setAttribute('tabindex', '-1');
+      el.querySelector('h2').focus({ preventScroll: true });
     });
   }
 }

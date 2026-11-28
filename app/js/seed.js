@@ -86,7 +86,7 @@ const everyday = [
   ['Pocket money — Dana', 'personal', [40, 60], 2],
   ['Pocket money — Theo', 'personal', [35, 55], 2],
   ['Gift — birthday party', 'gifts', [20, 35], 1],
-  ['Hardware Haven', 'misc', [15, 42], 2],
+  ['Hardware Haven', 'misc', [12, 24], 2],
   ['Post office & parking', 'misc', [8, 19], 2],
 ];
 
@@ -155,7 +155,7 @@ export function makeSample(today) {
     txns,
     paid,
     moves: [],
-    checking: $(1842.16),
+    checking: $(2486.4),
     extraDebt: $(150),
     seeded: iso(parse(today)),
   };

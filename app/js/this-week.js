@@ -2,7 +2,7 @@
 // numbers. Each item carries the one action that settles it (data-act on a button the overview wires up).
 import { addDays, dayLabel, fmt, jarNeed, monthKey, monthName, paydays, pct, spentByCategory, upcomingBills } from './money.js';
 
-export function thisWeek(state, today, plan) {
+export function thisWeek(state, today, plan, max = 5) {
   const items = [];
   const key = monthKey(today);
   const weekEnd = addDays(today, 6);
@@ -62,7 +62,12 @@ export function thisWeek(state, today, plan) {
       act: { label: 'See paycheck plan', act: 'link', href: '#/paycheck' },
     });
   }
-  // Most pressing first: an overspent line, then bills to pay by hand, jars running late, then paydays.
+  // Most pressing first: overspent lines, bills to pay by hand, jars running late, paydays; at most two of a
+  // kind so one busy week of takeout does not hide the rent.
   const rank = { over: 0, bill: 1, jar: 2, pay: 3 };
-  return items.sort((a, b) => rank[a.kind] - rank[b.kind]).slice(0, 5);
+  const seen = {};
+  return items
+    .sort((a, b) => rank[a.kind] - rank[b.kind])
+    .filter((it) => (seen[it.kind] = (seen[it.kind] || 0) + 1) <= 2)
+    .slice(0, max);
 }
