@@ -1,35 +1,21 @@
-// Overview: the one number to live by this week (safe to spend after bills and jars), where the month's money
-// went, what needs doing this week (each with the button that does it), the bills coming up, and the lines
-// closest to their limit.
+// Overview: the one number to live by this week (safe to spend after bills and jars), six months of income
+// against spending, what needs doing this week (each with the button that does it), money in and out over the
+// next 14 days, and every everyday line against its limit.
 import { addToJar, markPaid, moveMoney } from '../actions.js';
-import { donut } from '../charts.js';
+import { miniBars } from '../charts.js';
 import { $$, bar, html, raw, toast } from '../dom.js';
-import { dayLabel, fmt, monthKey, monthName, parse, spendingPlan, spentByCategory, upcomingBills } from '../money.js';
+import {
+  addDays, addMonths, dayLabel, daysBetween, fmt, monthKey, monthName, monthTotals, parse, paydays, spendingPlan, spentByCategory, upcomingBills,
+} from '../money.js';
 import { state, today } from '../store.js';
 import { thisWeek } from '../this-week.js';
 
-const SLICES = [
-  ['Bills', '#8f4c20'],
-  ['Jars', '#e0a273'],
-  ['Groceries', '#2f6788'],
-  ['Fuel', '#7fa3c0'],
-  ['Dining & fun', '#6b4d8a'],
-  ['Other', '#b9b0a3'],
-];
-
-// This month's spending in six slices for the donut.
-function slices(spent) {
-  const billCats = new Set(state.bills.map((b) => b.cat));
-  const sum = { Bills: 0, Jars: 0, Groceries: 0, Fuel: 0, 'Dining & fun': 0, Other: 0 };
-  for (const [id, v] of Object.entries(spent)) {
-    if (billCats.has(id)) sum.Bills += v;
-    else if (id === 'savings') sum.Jars += v;
-    else if (id === 'groceries') sum.Groceries += v;
-    else if (id === 'transport') sum.Fuel += v;
-    else if (id === 'dining' || id === 'fun') sum['Dining & fun'] += v;
-    else sum.Other += v;
-  }
-  return SLICES.map(([label, color]) => ({ label, color, value: sum[label] }));
+// Money in and out over the next 14 days: bills and paydays in one dated list.
+function inAndOut(t) {
+  const end = addDays(t, 14);
+  const rows = upcomingBills(state, t, 14).map((u) => ({ ...u, kind: 'bill' }));
+  for (const inc of state.incomes) for (const d of paydays(inc, addDays(t, 1), end)) rows.push({ kind: 'pay', date: d, inc });
+  return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind === 'pay' ? -1 : 1));
 }
 
 export function view() {
@@ -37,19 +23,22 @@ export function view() {
   const key = monthKey(t);
   const plan = spendingPlan(state, t);
   const todo = thisWeek(state, t, plan, 4);
-  const upcoming = upcomingBills(state, t, 14);
+  const flow = inAndOut(t);
+  const nextPay = flow.find((r) => r.kind === 'pay');
   const spent = spentByCategory(state.txns, key);
   const billCats = new Set(state.bills.map((b) => b.cat));
-  const watch = state.categories
+  const lines = state.categories
     .filter((c) => !billCats.has(c.id) && c.group !== 'Savings' && c.limit > 0)
     .map((c) => ({ c, used: spent[c.id] || 0 }))
-    .sort((a, b) => b.used / b.c.limit - a.used / a.c.limit)
-    .slice(0, 3);
+    .sort((a, b) => b.used / b.c.limit - a.used / a.c.limit);
+  const over = lines.filter((l) => l.used > l.c.limit).length;
   const month = monthName(key, 'long').split(' ')[0];
   const flowTotal = Math.max(plan.income, plan.bills + plan.jars + plan.flexSpent);
   const w = (v) => ((Math.max(0, v) / flowTotal) * 100).toFixed(1) + '%';
   const date = parse(t).toLocaleString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
-  const pie = slices(spent);
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(key, i - 6));
+  const trend = months.map((m) => ({ m, ...monthTotals(state.txns, m) }));
+  const kept = Math.round(trend.reduce((s, r) => s + r.net, 0) / trend.length);
   const savedRate = plan.income ? Math.round((plan.jars / plan.income) * 100) : 0;
   const needs = state.categories.filter((c) => c.group === 'Needs').reduce((s, c) => s + c.limit, 0);
   const emergency = state.jars.find((j) => j.id === 'emergency');
@@ -71,13 +60,17 @@ export function view() {
       </div>
       <div class="legend"><span style="--c:#f0c7a4">Bills ${fmt(plan.bills, { whole: true })}</span><span style="--c:#e0a273">Jars ${fmt(plan.jars, { whole: true })}</span><span style="--c:#9cc0db">Spent ${fmt(plan.flexSpent, { whole: true })}</span><span style="--c:#fff">Left ${fmt(plan.left, { whole: true })}</span></div>
     </div>
-    <div class="split">
-      <div><span>${month} income</span><b>${fmt(plan.income, { whole: true })}</b></div>
-      <div><span>After bills &amp; jars</span><b>${fmt(plan.afterBills, { whole: true })}</b></div>
-      <div><span>Left for everyday</span><b>${fmt(plan.left, { whole: true })}</b></div>
-      <div><span>In checking</span><b>${fmt(state.checking, { whole: true })}</b></div>
-      <div><span>Saved this month</span><b>${savedRate}%</b></div>
-      <div><span>Emergency runway</span><b>${runway} mo</b></div>
+    <div class="side">
+      <div class="split">
+        <div><span>${month} income</span><b>${fmt(plan.income, { whole: true })}</b></div>
+        <div><span>After bills &amp; jars</span><b>${fmt(plan.afterBills, { whole: true })}</b></div>
+        <div><span>In checking</span><b>${fmt(state.checking, { whole: true })}</b></div>
+      </div>
+      <div class="trend">
+        <div class="trend-head"><span>Last 6 months · <i class="k in"></i>in <i class="k out"></i>out</span><span>kept ${fmt(kept, { whole: true, sign: true })}/mo</span></div>
+        ${raw(miniBars(trend.map((r) => ({ label: monthName(r.m, 'short').slice(0, 3), a: r.income, b: r.spent }))))}
+        <div class="trend-foot"><span>Saved this month <b>${savedRate}%</b></span><span>Emergency runway <b>${runway} months</b></span></div>
+      </div>
     </div>
   </section>
 
@@ -92,21 +85,23 @@ export function view() {
     </section>
 
     <section class="card">
-      <h2>Bills, next 14 days <a href="#/bills">Calendar</a></h2>
-      <ul class="rows tight">${upcoming.slice(0, 7).map((u) => html`
-        <li><span class="date-chip"><b>${parse(u.date).getDate()}</b>${parse(u.date).toLocaleString('en-US', { month: 'short' })}</span>
-        <div class="grow"><b class="one">${u.bill.short || u.bill.name}</b><div class="small muted">${u.paid ? html`<span class="st good">paid</span>` : u.bill.autopay ? 'autopay' : html`<span class="st warn">by hand</span>`}</div></div>
-        <span class="amt">${fmt(u.bill.amount, { whole: true })}</span>
-        ${u.paid || u.bill.autopay ? '' : html`<button class="mini" data-pay="${u.bill.id}" data-key="${u.key}">Mark paid</button>`}</li>`)}</ul>
+      <h2>Next 14 days <small>${nextPay ? `payday in ${daysBetween(t, nextPay.date)} days` : ''}</small></h2>
+      <ul class="rows tight">${flow.slice(0, 8).map((r) => r.kind === 'pay'
+        ? html`<li class="payrow"><span class="date-chip pay"><b>${parse(r.date).getDate()}</b>${parse(r.date).toLocaleString('en-US', { month: 'short' })}</span>
+          <div class="grow"><b class="one">${r.inc.name.split(' — ')[0]}'s pay</b><div class="small muted">${r.inc.name.split(' — ')[1] || 'paycheck'}</div></div>
+          <span class="amt pos">+${fmt(r.inc.amount, { whole: true })}</span></li>`
+        : html`<li><span class="date-chip"><b>${parse(r.date).getDate()}</b>${parse(r.date).toLocaleString('en-US', { month: 'short' })}</span>
+          <div class="grow"><b class="one">${r.bill.name.split(' — ')[0]}</b><div class="small muted">${r.paid ? html`<span class="st good">paid</span>` : r.bill.autopay ? 'autopay' : html`<span class="st warn">by hand</span>`}</div></div>
+          <span class="amt">−${fmt(r.bill.amount, { whole: true })}</span>
+          ${r.paid || r.bill.autopay ? '' : html`<button class="mini" data-pay="${r.bill.id}" data-key="${r.key}">Mark paid</button>`}</li>`)}</ul>
+      <a class="small" href="#/bills">Bills calendar →</a>
     </section>
 
     <section class="card">
-      <h2>Where ${month} went <a href="#/reports">Reports</a></h2>
-      <div class="pie">${raw(donut(pie, { title: `Spending in ${month}` }))}
-        <ul class="key">${pie.map((p) => html`<li><i style="background:${p.color}"></i>${p.label}<b>${fmt(p.value, { whole: true })}</b></li>`)}</ul></div>
-      <h3 style="margin:12px 0 4px">Closest to the limit</h3>
-      <ul class="rows tight">${watch.map(({ c, used }) => html`
-        <li><div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><b class="small">${c.name}</b><span class="small num">${fmt(used, { whole: true })} / ${fmt(c.limit, { whole: true })}</span></div>${bar(used, c.limit)}</div></li>`)}</ul>
+      <h2>Budget vs actual <small>${over ? `${over} over` : 'all within'} · ${month}</small></h2>
+      <ul class="bva">${lines.map(({ c, used }) => html`
+        <li><span class="nm">${c.name}</span>${bar(used, c.limit)}<span class="num ${used > c.limit ? 'neg-red' : ''}">${fmt(used, { whole: true })}<small>/${fmt(c.limit, { whole: true })}</small></span></li>`)}</ul>
+      <a class="small" href="#/budget">Edit limits or move money →</a>
     </section>
   </div>`;
 }

@@ -46,15 +46,19 @@ export function view() {
     </form>
   </section>
 
+  <section class="card" style="margin-top:16px">
+    <h2>Total balance, month by month</h2>
+    ${{ __raw: lines([
+      { name: `Avalanche · debt-free ${free(aval)}`, color: '#2f6788', values: pad(aval.series), area: true, width: 3.5, dot: true },
+      { name: `Snowball · ${free(snow)}`, color: '#b86a35', values: pad(snow.series), dash: true, width: 3, dot: true },
+      { name: `Minimums only · ${free(base)}`, color: '#7d8593', values: pad(base.series), width: 2.5, dot: true },
+    ], labels, { every: 6, w: 960, h: 200 }) }}
+  </section>
+
   <div class="grid g2" style="margin-top:16px">
     ${plan('Avalanche', aval, 'Highest interest rate first. Costs the least overall.')}
     ${plan('Snowball', snow, 'Smallest balance first. A debt disappears soon, which keeps people going.')}
   </div>
-
-  <section class="card" style="margin-top:16px">
-    <h2>Total balance, month by month</h2>
-    ${{ __raw: lines([{ name: 'Avalanche', color: '#2f6788', values: pad(aval.series) }, { name: 'Snowball', color: '#b86a35', values: pad(snow.series), dash: true }, { name: 'Minimums only', color: '#9aa1ad', values: pad(base.series) }], labels, { every: 6, w: 960, h: 210 }) }}
-  </section>
 
   <section class="card table-wrap" style="margin-top:16px">
     <h2>Your debts <small>edit a balance and press Enter</small></h2>

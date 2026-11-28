@@ -1,4 +1,5 @@
-// SVG charts drawn from numbers (no library): paired monthly bars, a multi-line chart, horizontal bars.
+// SVG charts drawn from numbers (no library): paired monthly bars, mini bars for the overview, a multi-line
+// chart with optional area and end labels, horizontal bars against limits.
 import { fmt } from './money.js';
 
 const short = (cents) => {
@@ -68,28 +69,35 @@ export function lines(series, labels, { w = 720, h = 240, every = 1, zero = true
   let lx = pad.l;
   for (const q of series) {
     const pts = q.values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-    s += `<polyline points="${pts}" fill="none" stroke="${q.color}" stroke-width="2.4" stroke-linejoin="round" ${q.dash ? 'stroke-dasharray="6 4"' : ''}/>`;
+    if (q.area) s += `<polygon points="${x(0)},${y(Math.max(lo, 0))} ${pts} ${x(q.values.length - 1)},${y(Math.max(lo, 0))}" fill="${q.color}" opacity="0.12"/>`;
+    s += `<polyline points="${pts}" fill="none" stroke="${q.color}" stroke-width="${q.width || 2.4}" stroke-linejoin="round" ${q.dash ? 'stroke-dasharray="6 4"' : ''}/>`;
+    // dot marks the first point where the line reaches zero (a debt-free date); the date itself is in the legend.
+    if (q.dot) {
+      const i = q.values.findIndex((v, k) => k > 0 && v <= 0);
+      if (i > 0) s += `<circle cx="${x(i)}" cy="${y(0)}" r="5.5" fill="${q.color}" stroke="#fff" stroke-width="2"/>`;
+    }
     s += `<rect x="${lx}" y="5" width="12" height="4" rx="2" fill="${q.color}"/><text x="${lx + 16}" y="12">${q.name}</text>`;
-    lx += 26 + q.name.length * 6.2;
+    lx += 34 + q.name.length * 6.6;
   }
   return s + '</svg>';
 }
 
-// Donut with a legend beside it: [{label, value, color}]; the total sits in the hole.
-export function donut(rows, { size = 150, title = '' } = {}) {
-  const total = rows.reduce((s, r) => s + r.value, 0) || 1;
-  const r = size / 2 - 14;
-  const c = 2 * Math.PI * r;
-  let at = 0;
-  let s = `<svg class="chart donut" viewBox="0 0 ${size} ${size}" role="img" aria-label="${title}">`;
-  for (const row of rows) {
-    const len = (row.value / total) * c;
-    s += `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${row.color}" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"><title>${row.label}: ${fmt(row.value)}</title></circle>`;
-    at += len;
-  }
-  s += `<text x="${size / 2}" y="${size / 2 - 2}" text-anchor="middle" style="font:700 17px var(--serif);fill:#1d2330">${short(total)}</text>`;
-  s += `<text x="${size / 2}" y="${size / 2 + 15}" text-anchor="middle">spent</text></svg>`;
-  return s;
+// Small paired bars for a dark or coloured panel: [{label, a, b}], a = in, b = out; light strokes, white text.
+export function miniBars(rows, { w = 440, h = 84, a = '#ffffff', b = '#f3b98c' } = {}) {
+  const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
+  const slot = w / rows.length;
+  const bw = Math.min(16, slot * 0.22);
+  const ih = h - 18;
+  let s = `<svg class="chart mini" viewBox="0 0 ${w} ${h}" role="img" aria-label="Income and spending, last ${rows.length} months">`;
+  rows.forEach((r, i) => {
+    const x = slot * i + slot / 2;
+    const ha = (r.a / max) * ih;
+    const hb = (r.b / max) * ih;
+    s += `<rect x="${x - bw - 1}" y="${ih - ha}" width="${bw}" height="${ha}" rx="2" fill="${a}" opacity="0.92"/>`;
+    s += `<rect x="${x + 1}" y="${ih - hb}" width="${bw}" height="${hb}" rx="2" fill="${b}"/>`;
+    s += `<text x="${x}" y="${h - 3}" text-anchor="middle" style="fill:#ffe9d8;font-size:11px">${r.label}</text>`;
+  });
+  return s + '</svg>';
 }
 
 // Horizontal bars: [{label, value, limit?}] sorted as given.
