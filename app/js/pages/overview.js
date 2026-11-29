@@ -104,7 +104,7 @@ export function view() {
 
     <section class="card">
       <h2>Budget vs actual <small>${over ? `${over} over` : 'all within'} · ${month}</small></h2>
-      <ul class="bva">${lines.slice(0, 6).map(({ c, used }) => html`
+      <ul class="bva">${lines.slice(0, 8).map(({ c, used }) => html`
         <li><span class="nm">${c.name}</span>${bar(used, c.limit)}<span class="num ${used > c.limit ? 'neg-red' : ''}">${fmt(used, { whole: true })}<small>/${fmt(c.limit, { whole: true })}</small></span></li>`)}</ul>
       <a class="small" href="#/budget">All ${lines.length} lines · edit limits →</a>
     </section>
