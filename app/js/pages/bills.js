@@ -18,6 +18,7 @@ export function view(params) {
   const pays = state.incomes.flatMap((i) => paydays(i, `${key}-01`, `${key}-${n}`).map((d) => ({ d, i })));
   const paidSum = bills.filter((x) => x.paid).reduce((s, x) => s + x.b.amount, 0);
   const dueSum = bills.filter((x) => !x.paid).reduce((s, x) => s + x.b.amount, 0);
+  const payIn = pays.reduce((s, p) => s + p.i.amount, 0);
   const cells = [];
   for (let i = 0; i < lead; i++) cells.push(html`<div class="day blank" aria-hidden="true"></div>`);
   for (let d = 1; d <= n; d++) {
@@ -36,18 +37,23 @@ export function view(params) {
     <a class="btn" href="#/bills?m=${addMonths(key, 1)}">${monthName(addMonths(key, 1), 'short')} →</a></div>
   </div>
 
-  <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)" id="bills-grid">
+  <div class="grid" style="grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)" id="bills-grid">
     <section class="card">
       <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => html`<div class="dow">${d}</div>`)}${cells}</div>
       <p class="small muted" style="margin:10px 0 0"><span class="chip pay" style="display:inline">+ payday</span> <span class="chip" style="display:inline">bill due</span> <span class="chip paid" style="display:inline">paid</span></p>
+      <div class="grid g3" style="margin-top:12px;gap:10px">
+        <div class="kpi"><span>Paydays in</span><b class="pos">${fmt(payIn, { whole: true })}</b><span>${pays.length} paychecks</span></div>
+        <div class="kpi"><span>Bills out</span><b>${fmt(paidSum + dueSum, { whole: true })}</b><span>${bills.filter((x) => !x.b.autopay).length} paid by hand</span></div>
+        <div class="kpi"><span>Left after bills</span><b>${fmt(payIn - paidSum - dueSum, { whole: true })}</b><span>for jars and everyday</span></div>
+      </div>
     </section>
 
     <section class="card">
-      <h2>Checklist <small>${bills.filter((x) => x.paid).length} of ${bills.length} paid</small></h2>
-      <ul class="rows">${bills.map((x) => html`
-        <li><div class="grow"><b>${x.b.name}</b><div class="small muted">Day ${x.b.day} · ${x.b.autopay ? 'autopay' : 'pay by hand'}</div></div>
+      <h2>Checklist <small>${bills.filter((x) => x.paid).length} of ${bills.length} paid · tap to mark</small></h2>
+      <ul class="rows tight">${bills.map((x) => html`
+        <li><span class="day-n" title="Due day ${x.b.day}">${x.b.day}</span><div class="grow"><b class="one">${x.b.name.split(' — ')[0].replace(/ \(.*\)$/, '')}</b></div>
         <span class="amt">${fmt(x.b.amount, { whole: true })}</span>
-        <button class="mini ${x.paid || x.b.autopay ? '' : 'primary'}" data-bill="${x.b.id}" data-paid="${x.paid ? 1 : 0}">${x.paid ? 'Paid ✓ Undo' : x.b.autopay ? 'Mark cleared' : 'Mark paid'}</button></li>`)}</ul>
+        <button class="mini ${x.paid || x.b.autopay ? '' : 'primary'}" data-bill="${x.b.id}" data-paid="${x.paid ? 1 : 0}">${x.paid ? 'Paid ✓' : x.b.autopay ? 'Autopay ✓' : 'Pay'}</button></li>`)}</ul>
     </section>
   </div>
 

@@ -60,8 +60,17 @@ test('spendingPlan: after bills = income − bills − jars; safe-to-spend spans
   assert.equal(p.afterBills, p.income - p.bills - p.jars);
   assert.equal(p.left, p.afterBills - p.flexSpent);
   assert.equal(p.daysLeft, 3);
-  assert.equal(p.safeThisWeek, p.perDay * 3 + p.nextPerDay * 4);
+  // The headline is exactly its two shown parts: everything left in November, plus 4 days of December.
+  assert.equal(p.thisPart, Math.floor(p.left / 100) * 100);
+  assert.equal(p.nextPart, p.nextPerDay * 4);
+  assert.equal(p.safeThisWeek, p.thisPart + p.nextPart);
+  // Whole dollars, so "$718 + $356 = $1,074" is exact as printed.
+  for (const v of [p.thisPart, p.nextPart, p.safeThisWeek]) assert.equal(v % 100, 0);
   assert.equal(p.weekEnd, '2026-12-04');
+  // Mid-month the week is seven days of this month's even share.
+  const mid = spendingPlan(s, '2026-11-10');
+  assert.equal(mid.nextPart, 0);
+  assert.equal(mid.safeThisWeek, Math.floor(mid.perDay / 100) * 100 * 7);
 });
 
 test('upcomingBills lists unpaid Dec bills after month end', () => {

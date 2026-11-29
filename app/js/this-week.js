@@ -11,8 +11,8 @@ export function thisWeek(state, today, plan, max = 5) {
     if (u.paid || u.bill.autopay) continue;
     items.push({
       kind: 'bill', mark: '$',
-      title: `Pay ${u.bill.name}: ${fmt(u.bill.amount)}`,
-      detail: `Due ${dayLabel(u.date)}. Not on autopay, so it waits for you.`,
+      title: `Pay ${u.bill.name.split(' — ')[0]}: ${fmt(u.bill.amount, { whole: true })}`,
+      detail: `Due ${dayLabel(u.date)}, not on autopay.`,
       act: { label: 'Mark paid', act: 'pay', bill: u.bill.id, key: u.key },
     });
   }
@@ -29,10 +29,10 @@ export function thisWeek(state, today, plan, max = 5) {
     const donor = flex.filter((d) => d.id !== c.id && roomOf(d) >= need).sort((a, b) => roomOf(b) - roomOf(a))[0];
     items.push({
       kind: 'over', mark: '!',
-      title: `${c.name} is at ${pct(used, c.limit)}% of its ${fmt(c.limit, { whole: true })}`,
+      title: `${c.name}: ${pct(used, c.limit)}% of ${fmt(c.limit, { whole: true })}`,
       detail: donor
-        ? `${fmt(used)} spent with ${plan.daysLeft} days to go. ${donor.name} has ${fmt(roomOf(donor), { whole: true })} unused.`
-        : `${fmt(used)} spent with ${plan.daysLeft} days to go. Hold off until the 1st.`,
+        ? `${plan.daysLeft} days left. ${donor.name} has ${fmt(roomOf(donor), { whole: true })} spare.`
+        : `${plan.daysLeft} days left. Hold off until the 1st.`,
       act: donor ? { label: `Move ${fmt(need, { whole: true })} from ${donor.name.split(' ')[0]}`, act: 'move', from: donor.id, to: c.id, amount: need } : null,
     });
   }

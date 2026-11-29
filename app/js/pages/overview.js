@@ -22,7 +22,7 @@ export function view() {
   const t = today();
   const key = monthKey(t);
   const plan = spendingPlan(state, t);
-  const todo = thisWeek(state, t, plan, 4);
+  const todo = thisWeek(state, t, plan, 3);
   const flow = inAndOut(t);
   const nextPay = flow.find((r) => r.kind === 'pay');
   const spent = spentByCategory(state.txns, key);
@@ -33,6 +33,7 @@ export function view() {
     .sort((a, b) => b.used / b.c.limit - a.used / a.c.limit);
   const over = lines.filter((l) => l.used > l.c.limit).length;
   const month = monthName(key, 'long').split(' ')[0];
+  const nextMonth = monthName(addMonths(key, 1), 'long').split(' ')[0];
   const flowTotal = Math.max(plan.income, plan.bills + plan.jars + plan.flexSpent);
   const w = (v) => ((Math.max(0, v) / flowTotal) * 100).toFixed(1) + '%';
   const date = parse(t).toLocaleString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -52,9 +53,13 @@ export function view() {
 
   <section class="hero" aria-label="Safe to spend">
     <div>
-      <div class="label">Safe to spend this week</div>
+      <div class="label">Safe to spend this week · to ${dayLabel(plan.weekEnd)}</div>
       <div class="big">${fmt(plan.safeThisWeek, { whole: true })}</div>
-      <p class="lead">${fmt(plan.perDay, { whole: true })} a day to ${dayLabel(plan.weekEnd)}${plan.weekDays < 7 ? raw(`, ${fmt(plan.nextPerDay, { whole: true })}/day from the 1st`) : ''}. Bills and jars already set aside.</p>
+      <div class="parts">${plan.nextPart
+        ? html`<span><b>${fmt(plan.thisPart, { whole: true })}</b> left in ${month}</span><i>+</i><span><b>${fmt(plan.nextPart, { whole: true })}</b> for ${7 - plan.weekDays} days of ${nextMonth.slice(0, 3)} (${fmt(plan.nextPerDay, { whole: true })}/day)</span>`
+        : html`<span><b>7 days × ${fmt(plan.perDay, { whole: true })}</b>, an even share of the ${fmt(plan.left, { whole: true })} left for ${month}</span>`}</div>
+      <p class="lead">About ${fmt(plan.weekAvg, { whole: true })} a day. Bills and jar deposits are already set aside.</p>
+      <div class="flow-label">${month} so far</div>
       <div class="flow" aria-hidden="true">
         <i style="width:${w(plan.bills)};background:#f0c7a4"></i><i style="width:${w(plan.jars)};background:#e0a273"></i><i style="width:${w(plan.flexSpent)};background:#9cc0db"></i><i style="width:${w(plan.left)};background:#fff"></i>
       </div>
@@ -69,7 +74,7 @@ export function view() {
       <div class="trend">
         <div class="trend-head"><span>Last 6 months · <i class="k in"></i>in <i class="k out"></i>out</span><span>kept ${fmt(kept, { whole: true, sign: true })}/mo</span></div>
         ${raw(miniBars(trend.map((r) => ({ label: monthName(r.m, 'short').slice(0, 3), a: r.income, b: r.spent }))))}
-        <div class="trend-foot"><span>Saved this month <b>${savedRate}%</b></span><span>Emergency runway <b>${runway} months</b></span></div>
+        <div class="trend-foot"><span>Saved <b>${savedRate}%</b> of pay</span><span>Emergency fund <b>${runway} months</b></span></div>
       </div>
     </div>
   </section>
@@ -86,7 +91,7 @@ export function view() {
 
     <section class="card">
       <h2>Next 14 days <small>${nextPay ? `payday in ${daysBetween(t, nextPay.date)} days` : ''}</small></h2>
-      <ul class="rows tight">${flow.slice(0, 8).map((r) => r.kind === 'pay'
+      <ul class="rows tight">${flow.slice(0, 4).map((r) => r.kind === 'pay'
         ? html`<li class="payrow"><span class="date-chip pay"><b>${parse(r.date).getDate()}</b>${parse(r.date).toLocaleString('en-US', { month: 'short' })}</span>
           <div class="grow"><b class="one">${r.inc.name.split(' — ')[0]}'s pay</b><div class="small muted">${r.inc.name.split(' — ')[1] || 'paycheck'}</div></div>
           <span class="amt pos">+${fmt(r.inc.amount, { whole: true })}</span></li>`
@@ -94,20 +99,20 @@ export function view() {
           <div class="grow"><b class="one">${r.bill.name.split(' — ')[0]}</b><div class="small muted">${r.paid ? html`<span class="st good">paid</span>` : r.bill.autopay ? 'autopay' : html`<span class="st warn">by hand</span>`}</div></div>
           <span class="amt">−${fmt(r.bill.amount, { whole: true })}</span>
           ${r.paid || r.bill.autopay ? '' : html`<button class="mini" data-pay="${r.bill.id}" data-key="${r.key}">Mark paid</button>`}</li>`)}</ul>
-      <a class="small" href="#/bills">Bills calendar →</a>
+      <a class="small" href="#/bills">${flow.length - 4} more · bills calendar →</a>
     </section>
 
     <section class="card">
       <h2>Budget vs actual <small>${over ? `${over} over` : 'all within'} · ${month}</small></h2>
-      <ul class="bva">${lines.map(({ c, used }) => html`
+      <ul class="bva">${lines.slice(0, 6).map(({ c, used }) => html`
         <li><span class="nm">${c.name}</span>${bar(used, c.limit)}<span class="num ${used > c.limit ? 'neg-red' : ''}">${fmt(used, { whole: true })}<small>/${fmt(c.limit, { whole: true })}</small></span></li>`)}</ul>
-      <a class="small" href="#/budget">Edit limits or move money →</a>
+      <a class="small" href="#/budget">All ${lines.length} lines · edit limits →</a>
     </section>
   </div>`;
 }
 
 export function wire(root) {
-  const todo = thisWeek(state, today(), spendingPlan(state, today()), 4);
+  const todo = thisWeek(state, today(), spendingPlan(state, today()), 3);
   for (const b of $$('[data-todo]', root)) {
     b.addEventListener('click', () => {
       const a = todo[Number(b.dataset.todo)].act;

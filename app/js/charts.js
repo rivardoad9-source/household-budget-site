@@ -83,11 +83,11 @@ export function lines(series, labels, { w = 720, h = 240, every = 1, zero = true
 }
 
 // Small paired bars for a dark or coloured panel: [{label, a, b}], a = in, b = out; light strokes, white text.
-export function miniBars(rows, { w = 440, h = 84, a = '#ffffff', b = '#f3b98c' } = {}) {
+export function miniBars(rows, { w = 440, h = 96, a = '#ffffff', b = '#f3b98c' } = {}) {
   const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
   const slot = w / rows.length;
   const bw = Math.min(16, slot * 0.22);
-  const ih = h - 18;
+  const ih = h - 22;
   let s = `<svg class="chart mini" viewBox="0 0 ${w} ${h}" role="img" aria-label="Income and spending, last ${rows.length} months">`;
   rows.forEach((r, i) => {
     const x = slot * i + slot / 2;
@@ -95,7 +95,7 @@ export function miniBars(rows, { w = 440, h = 84, a = '#ffffff', b = '#f3b98c' }
     const hb = (r.b / max) * ih;
     s += `<rect x="${x - bw - 1}" y="${ih - ha}" width="${bw}" height="${ha}" rx="2" fill="${a}" opacity="0.92"/>`;
     s += `<rect x="${x + 1}" y="${ih - hb}" width="${bw}" height="${hb}" rx="2" fill="${b}"/>`;
-    s += `<text x="${x}" y="${h - 3}" text-anchor="middle" style="fill:#ffe9d8;font-size:11px">${r.label}</text>`;
+    s += `<text x="${x}" y="${h - 3}" text-anchor="middle" style="fill:#ffe9d8;font-size:14px">${r.label}</text>`;
   });
   return s + '</svg>';
 }

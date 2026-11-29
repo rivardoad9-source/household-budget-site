@@ -37,7 +37,7 @@ export const bills = [
   { id: 'energy', name: 'Northline power & gas', short: 'Power', amount: $(126), day: 14, cat: 'utilities', autopay: true },
   { id: 'subs', name: 'Streaming & cloud', short: 'Streams', amount: $(46), day: 16, cat: 'subs', autopay: true },
   { id: 'phones', name: 'Phones (2 lines)', short: 'Phones', amount: $(55), day: 18, cat: 'connect', autopay: true },
-  { id: 'storecard', name: 'HomeBase card minimum', short: 'HomeBase', amount: $(35), day: 20, cat: 'debt', autopay: false },
+  { id: 'storecard', name: 'HomeBase card minimum', short: 'Store card', amount: $(35), day: 20, cat: 'debt', autopay: false },
   { id: 'insure', name: 'Car & renters insurance', short: 'Insure', amount: $(148), day: 22, cat: 'insurance', autopay: true },
   { id: 'visa', name: 'Visa card minimum', short: 'Visa', amount: $(75), day: 25, cat: 'debt', autopay: false },
   { id: 'student', name: 'Student loan', short: 'Student', amount: $(180), day: 28, cat: 'debt', autopay: true },

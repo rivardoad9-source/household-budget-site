@@ -90,7 +90,9 @@ export function expectedIncome(state, key, today) {
 
 // ---- the overview's two headline numbers ------------------------------------------------------------------
 // afterBills: the month's income minus every bill and every planned jar deposit: what is left for everyday spending.
-// safeThisWeek: what is still unspent of that, shared evenly across the days left, times the next 7 (or fewer) days.
+// safeThisWeek: the everyday money for the next 7 days, as two parts that add up to it exactly:
+//   thisPart: days of this month in the week × this month's even daily share (all of `left` when the month ends
+//             inside the week), and nextPart: the week's days in next month × next month's daily share.
 export function spendingPlan(state, today) {
   const key = monthKey(today);
   const income = expectedIncome(state, key, today).total;
@@ -104,18 +106,26 @@ export function spendingPlan(state, today) {
   const left = afterBills - flexSpent;
   const daysLeft = daysInMonth(key) - Number(today.slice(8, 10)) + 1;
   const perDay = Math.max(0, Math.floor(left / daysLeft));
-  // A week that runs into next month takes the rest of this month's money plus next month's daily share.
+  // A week that runs past the month's end takes all of this month's remaining money plus next month's daily share.
   const weekDays = Math.min(7, daysLeft);
-  let safeThisWeek = perDay * weekDays;
+  // Both parts are whole dollars, so the headline and the two shown parts add up exactly on screen.
+  const dollars = (c) => Math.max(0, Math.floor(c / 100) * 100);
+  const thisPart = weekDays < 7 ? dollars(left) : dollars(perDay) * 7;
   let nextPerDay = 0;
+  let nextPart = 0;
   if (weekDays < 7) {
     const next = addMonths(key, 1);
     const nextIncome = expectedIncome(state, next, today).total;
-    nextPerDay = Math.max(0, Math.floor((nextIncome - bills - jars) / daysInMonth(next)));
-    safeThisWeek += nextPerDay * (7 - weekDays);
+    nextPerDay = dollars((nextIncome - bills - jars) / daysInMonth(next));
+    nextPart = nextPerDay * (7 - weekDays);
   }
+  const safeThisWeek = thisPart + nextPart;
+  const weekAvg = Math.floor(safeThisWeek / 7);
   const weekEnd = addDays(today, 6);
-  return { income, bills, jars, afterBills, flexSpent, left, daysLeft, weekDays, safeThisWeek, perDay, nextPerDay, weekEnd };
+  return {
+    income, bills, jars, afterBills, flexSpent, left, daysLeft, weekDays, perDay, nextPerDay,
+    thisPart, nextPart, safeThisWeek, weekAvg, weekEnd,
+  };
 }
 
 // ---- bills ---------------------------------------------------------------------------------------------------

@@ -35,7 +35,7 @@ export function view() {
   return html`
   <div class="head">
     <div><p class="eyebrow">Debt plan</p><h1 tabindex="-1">Snowball or avalanche?</h1>
-    <p>${fmt(total, { whole: true })} owed across ${state.debts.length} debts. Minimums are ${fmt(mins, { whole: true })} a month. Every extra dollar goes to one debt at a time; when it is gone, its payment rolls to the next.</p></div>
+    <p>${fmt(total, { whole: true })} owed across ${state.debts.length} debts. Minimums ${fmt(mins, { whole: true })} a month; extra money goes to one debt at a time.</p></div>
   </div>
 
   <section class="card">
@@ -52,7 +52,7 @@ export function view() {
       { name: `Avalanche · debt-free ${free(aval)}`, color: '#2f6788', values: pad(aval.series), area: true, width: 3.5, dot: true },
       { name: `Snowball · ${free(snow)}`, color: '#b86a35', values: pad(snow.series), dash: true, width: 3, dot: true },
       { name: `Minimums only · ${free(base)}`, color: '#7d8593', values: pad(base.series), width: 2.5, dot: true },
-    ], labels, { every: 6, w: 960, h: 200 }) }}
+    ], labels, { every: 6, w: 960, h: 170 }) }}
   </section>
 
   <div class="grid g2" style="margin-top:16px">
